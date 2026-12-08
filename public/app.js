@@ -138,6 +138,7 @@
     cur = { s, n };
     clearTimeout(nextTimer);
     $('next').hidden = true;
+    if ($('player').hidden && !fsEl()) toggleFs(); // o clique no episódio libera a tela cheia
     $('player').hidden = false;
     $('home').hidden = true;
     $('osd-title').textContent = 'The Walking Dead · ' + tag(s, n) + ' · ' + ep.title;
@@ -170,6 +171,7 @@
     session++;
     clearTimeout(nextTimer);
     clearTimeout(osdTimer);
+    exitFs();
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -182,11 +184,12 @@
     $('play').focus();
   }
 
-  function status(t) { $('osd-status').textContent = t; $('spin').hidden = !t; }
+  function status(t) { $('spin-text').textContent = t; $('spin').hidden = !t; }
+  const ICON = {"play":"<svg viewBox=\"0 0 24 24\"><path d=\"M8 5v14l11-7z\"/></svg>","pause":"<svg viewBox=\"0 0 24 24\"><path d=\"M6 5h4v14H6zM14 5h4v14h-4z\"/></svg>","full":"<svg viewBox=\"0 0 24 24\"><path d=\"M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z\"/></svg>","exit":"<svg viewBox=\"0 0 24 24\"><path d=\"M8 5h2v5H5V8h3zM14 5h2v3h3v2h-5zM5 14h5v5H8v-3H5zM14 14h5v2h-3v3h-2z\"/></svg>"};
   const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-  video.addEventListener('waiting', () => { if (cur) $('spin').hidden = false; });
-  video.addEventListener('playing', () => { $('spin').hidden = true; $('c-play').textContent = '⏸'; });
-  video.addEventListener('pause', () => { $('c-play').textContent = '▶'; showOsd(true); });
+  video.addEventListener('waiting', () => { if (cur) { $('spin-text').textContent = ''; $('spin').hidden = false; } });
+  video.addEventListener('playing', () => { $('spin').hidden = true; $('c-play').innerHTML = ICON.pause; });
+  video.addEventListener('pause', () => { $('c-play').innerHTML = ICON.play; showOsd(true); });
   function showOsd(keep) {
     $('osd').classList.remove('off'); $('top').classList.remove('off');
     clearTimeout(osdTimer);
@@ -275,6 +278,7 @@
       return; // OK aciona o botão focado
     }
     showOsd();
+    if (k === 70) { ev.preventDefault(); toggleFs(); return; }
     if (k === 13 || k === 32 || k === 415 || k === 19 || k === 179 || k === 463) {
       ev.preventDefault();
       if (video.getAttribute('src')) toggle(); else play(cur.s, cur.n);
@@ -298,6 +302,24 @@
       }
     }
   };
+  // tela cheia
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function exitFs() {
+    if (!fsEl()) return;
+    try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+  }
+  function toggleFs() {
+    const p = $('player');
+    if (fsEl()) return exitFs();
+    if (p.requestFullscreen) p.requestFullscreen().catch(() => {});
+    else if (p.webkitRequestFullscreen) p.webkitRequestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
+  }
+  const onFs = () => { $('fs').innerHTML = fsEl() ? ICON.exit : ICON.full; };
+  document.addEventListener('fullscreenchange', onFs);
+  document.addEventListener('webkitfullscreenchange', onFs);
+  $('fs').onclick = () => { showOsd(); toggleFs(); };
+  video.ondblclick = toggleFs;
   $('back').onclick = close;
   $('c-play').onclick = () => { showOsd(); toggle(); };
   $('c-back').onclick = () => { showOsd(); seek(-10); };

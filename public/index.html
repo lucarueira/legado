@@ -26,18 +26,26 @@
 
 <div id="player" class="player" hidden>
   <video id="video" playsinline></video>
-  <div id="top" class="top"><button id="back" class="btn">← Voltar</button><div id="osd-title"></div><button id="cast" class="btn" title="Transmitir para a TV" hidden>📺 Transmitir</button></div>
-  <div id="spin" class="spin" hidden>Carregando...</div>
+  <div id="top" class="top">
+    <button id="back" class="ibtn" title="Voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+    <div id="osd-title"></div>
+  </div>
+  <div id="spin" class="spin" hidden><div class="ring"></div><div id="spin-text"></div></div>
   <div id="osd" class="osd">
-    <div id="osd-status" class="muted"></div>
     <div class="bar" id="seekbar"><i id="bar"></i></div>
-    <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
     <div class="ctrls">
-      <button id="c-prev" class="btn" title="Episódio anterior">⏮</button>
-      <button id="c-back" class="btn" title="Voltar 10s">⏪ 10s</button>
-      <button id="c-play" class="btn primary" title="Pausar/Continuar">⏸</button>
-      <button id="c-fwd" class="btn" title="Avançar 10s">10s ⏩</button>
-      <button id="c-next" class="btn" title="Próximo episódio">⏭</button>
+      <div class="grp">
+        <button id="c-play" class="ibtn big" title="Pausar/Continuar" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+        <button id="c-back" class="ibtn" title="Voltar 10s" aria-label="Voltar 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.5" font-size="7" font-weight="700" text-anchor="middle" fill="#fff">10</text></svg></button>
+        <button id="c-fwd" class="ibtn" title="Avançar 10s" aria-label="Avançar 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.5" font-size="7" font-weight="700" text-anchor="middle" fill="#fff">10</text></svg></button>
+        <span class="time"><span id="t-cur">0:00</span> / <span id="t-dur">0:00</span></span>
+      </div>
+      <div class="grp">
+        <button id="c-prev" class="ibtn" title="Episódio anterior" aria-label="Episódio anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+        <button id="c-next" class="ibtn" title="Próximo episódio" aria-label="Próximo episódio"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l10.5 7L4 19z"/></svg></button>
+        <button id="cast" class="ibtn" title="Transmitir para a TV" aria-label="Transmitir" hidden><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z"/></svg></button>
+        <button id="fs" class="ibtn" title="Tela cheia (F)" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z"/></svg></button>
+      </div>
     </div>
   </div>
   <div id="next" class="next" hidden>
@@ -45,7 +53,6 @@
     <button id="next-now" class="btn primary">Próximo agora</button>
     <button id="next-cancel" class="btn">Cancelar</button>
   </div>
-  <div class="hint">OK pausa · ◀ ▶ avança 10s · ▲ ▼ episódio · Voltar sai</div>
 </div>
 <script src="app.js"></script>
 </body>
