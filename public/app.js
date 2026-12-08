@@ -104,9 +104,12 @@
   async function fenixSources(s, n) {
     try {
       const r = await fetch(FENIX + '/stream/series/' + data.imdb + ':' + s + ':' + n + '.json', { signal: AbortSignal.timeout(12000) });
-      const all = ((await r.json()).streams || []).filter(x => x.url);
+      const streams = (await r.json()).streams || [];
+      const all = streams.filter(x => x.url);
       const dub = x => /dublado/i.test((x.title || '') + (x.name || ''));
-      return all.filter(dub).concat(all.filter(x => !dub(x))).map(x => x.url);
+      const list = all.filter(dub).concat(all.filter(x => !dub(x))).map(x => x.url);
+      if (!list.length && streams.some(x => /muitas requisi/i.test((x.name || '') + (x.title || '')))) list.limited = true;
+      return list;
     } catch (e) { return []; }
   }
   function tryUrl(url) {
@@ -153,7 +156,7 @@
     if (pl.hidden && !fsEl() && (pl.requestFullscreen || pl.webkitRequestFullscreen)) toggleFs();
     $('player').hidden = false;
     $('home').hidden = true;
-    $('osd-title').textContent = 'The Walking Dead · ' + tag(s, n) + ' · ' + ep.title;
+    $('osd-title').textContent = data.title + ' · ' + tag(s, n) + ' · ' + ep.title;
     status('Procurando fontes...');
     showOsd(true);
     const st = store.get();
@@ -161,7 +164,14 @@
     store.set(st);
     if (resumeAt === undefined) resumeAt = st.pos && st.pos.k === data.imdb + ':' + s + ':' + n ? st.pos.t : 0;
 
-    const list = await fenixSources(s, n);
+    let list = await fenixSources(s, n);
+    // o servidor limita pedidos em sequência: espera e tenta de novo
+    for (let t = 1; list.limited && t <= 4 && id === session; t++) {
+      status('Servidor ocupado, tentando de novo (' + t + '/4)...');
+      await new Promise(r => setTimeout(r, 6000));
+      if (id !== session) return;
+      list = await fenixSources(s, n);
+    }
     if (id !== session) return;
     if (ep.photo) list.push(ep.photo + '=m22');
     for (let i = 0; i < list.length; i++) {
