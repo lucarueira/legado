@@ -65,3 +65,4 @@ button { font: inherit; color: inherit; cursor: pointer; border: 3px solid trans
 @keyframes giro { to { transform: rotate(360deg); } }
 .next { position: absolute; right: 3vw; bottom: 9rem; display: flex; gap: .8rem; align-items: center; padding: 1rem 1.2rem; background: rgba(20,20,20,.95); border-radius: 8px; z-index: 3; }
 @media (max-width: 700px) { html { font-size: 16px; } .hero h1 { font-size: 2.2rem; } .ep { flex-basis: 11rem; } .time { display: none; } }
+.hint { position: absolute; left: 50%; top: 5rem; transform: translateX(-50%); z-index: 3; padding: .6rem 1.1rem; background: rgba(0,0,0,.8); border-radius: 999px; font-size: .9rem; pointer-events: none; }

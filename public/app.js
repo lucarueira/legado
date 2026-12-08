@@ -127,7 +127,16 @@
       video.src = url;
       video.load();
       const p = video.play();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.catch) {
+        p.catch(err => {
+          // iPhone/Safari bloqueia autoplay com som fora do toque: tenta mudo e o toque na tela liga o som
+          if (err && err.name === 'NotAllowedError' && !video.muted) {
+            video.muted = true;
+            const q = video.play();
+            if (q && q.catch) q.catch(() => {});
+          }
+        });
+      }
     });
   }
 
@@ -138,7 +147,10 @@
     cur = { s, n };
     clearTimeout(nextTimer);
     $('next').hidden = true;
-    if ($('player').hidden && !fsEl()) toggleFs(); // o clique no episódio libera a tela cheia
+    $('hint').hidden = true;
+    const pl = $('player');
+    // tela cheia automática só onde o elemento suporta (no iPhone só o vídeo nativo, que esconderia os controles)
+    if (pl.hidden && !fsEl() && (pl.requestFullscreen || pl.webkitRequestFullscreen)) toggleFs();
     $('player').hidden = false;
     $('home').hidden = true;
     $('osd-title').textContent = 'The Walking Dead · ' + tag(s, n) + ' · ' + ep.title;
@@ -159,6 +171,7 @@
       if (ok) {
         if (resumeAt > 5) { try { video.currentTime = resumeAt; } catch (e) {} }
         status('');
+        $('hint').hidden = !video.muted;
         showOsd();
         return;
       }
@@ -241,6 +254,8 @@
   const BACK = [8, 27, 461, 10009, 166];
   function seek(d) { if (video.duration) video.currentTime = Math.max(0, Math.min(video.duration - 1, video.currentTime + d)); }
   function toggle() {
+    video.muted = false; // toque do usuário libera o som
+    $('hint').hidden = true;
     if (video.paused) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } else video.pause();
   }
   function goEp(p) { if (p) play(p.s, p.n, 0); }
@@ -313,7 +328,7 @@
     if (fsEl()) return exitFs();
     if (p.requestFullscreen) p.requestFullscreen().catch(() => {});
     else if (p.webkitRequestFullscreen) p.webkitRequestFullscreen();
-    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
+    else if (video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); } catch (e) {} } // iPhone
   }
   const onFs = () => { $('fs').innerHTML = fsEl() ? ICON.exit : ICON.full; };
   document.addEventListener('fullscreenchange', onFs);
