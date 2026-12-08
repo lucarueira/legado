@@ -8,26 +8,36 @@
 </head>
 <body>
 <main id="home">
+  <div class="topnav"><span class="logo">LEGADO</span><span class="navtxt">Séries</span></div>
   <header class="hero" id="hero">
     <div class="hero-text">
+      <span class="badge">SÉRIE · DUBLADO</span>
       <h1>The Walking Dead</h1>
       <p id="desc"></p>
       <div class="hero-actions">
-        <button id="play" class="btn primary" autofocus>Assistir</button>
+        <button id="play" class="btn white" autofocus>▶ Assistir</button>
         <span id="resume" class="muted"></span>
       </div>
     </div>
   </header>
-  <nav id="seasons" class="seasons" aria-label="Temporadas"></nav>
-  <section id="eps" class="eps" aria-label="Episódios"></section>
+  <section id="rows" class="rows" aria-label="Temporadas"></section>
 </main>
 
 <div id="player" class="player" hidden>
   <video id="video" playsinline></video>
+  <div id="top" class="top"><button id="back" class="btn">← Voltar</button><div id="osd-title"></div></div>
+  <div id="spin" class="spin" hidden>Carregando...</div>
   <div id="osd" class="osd">
-    <div id="osd-title"></div>
     <div id="osd-status" class="muted"></div>
-    <div class="bar"><i id="bar"></i></div>
+    <div class="bar" id="seekbar"><i id="bar"></i></div>
+    <div class="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
+    <div class="ctrls">
+      <button id="c-prev" class="btn" title="Episódio anterior">⏮</button>
+      <button id="c-back" class="btn" title="Voltar 10s">⏪ 10s</button>
+      <button id="c-play" class="btn primary" title="Pausar/Continuar">⏸</button>
+      <button id="c-fwd" class="btn" title="Avançar 10s">10s ⏩</button>
+      <button id="c-next" class="btn" title="Próximo episódio">⏭</button>
+    </div>
   </div>
   <div id="next" class="next" hidden>
     <span id="next-text"></span>

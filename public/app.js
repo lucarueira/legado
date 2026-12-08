@@ -4,7 +4,7 @@
   const KEY = 'legado.twd';
   const $ = id => document.getElementById(id);
   const video = $('video');
-  let data, season = 1, cur = null, session = 0, osdTimer = 0, nextTimer = 0, saveAt = 0;
+  let data, cur = null, session = 0, osdTimer = 0, nextTimer = 0, saveAt = 0;
 
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(KEY)) || { seen: {} }; } catch (e) { return { seen: {} }; } },
@@ -24,36 +24,33 @@
   }
 
   /* ---------- tela inicial ---------- */
-  function renderSeasons() {
-    const box = $('seasons');
+  function renderRows() {
+    const box = $('rows'), st = store.get();
     box.textContent = '';
-    for (const s of data.seasons) {
-      const b = document.createElement('button');
-      b.className = 'season' + (s.season === season ? ' on' : '');
-      b.textContent = 'Temporada ' + s.season;
-      b.onclick = () => { season = s.season; renderSeasons(); renderEps(); box.children[s.season - 1].focus(); };
-      box.appendChild(b);
-    }
-  }
-  function renderEps() {
-    const box = $('eps'), st = store.get();
-    box.textContent = '';
-    for (const e of data.seasons.find(x => x.season === season).episodes) {
-      const b = document.createElement('button');
-      b.className = 'ep' + (st.seen[season + ':' + e.n] ? ' seen' : '');
-      const img = document.createElement('img');
-      img.loading = 'lazy'; img.alt = ''; img.src = e.thumb;
-      const n = document.createElement('b'); n.textContent = 'Episódio ' + e.n;
-      const t = document.createElement('span'); t.textContent = e.title;
-      b.append(img, n, t);
-      b.onclick = () => play(season, e.n);
-      box.appendChild(b);
+    for (const sn of data.seasons) {
+      const h = document.createElement('h2');
+      h.textContent = 'Temporada ' + sn.season;
+      const row = document.createElement('div');
+      row.className = 'row';
+      for (const ep of sn.episodes) {
+        const b = document.createElement('button');
+        b.className = 'ep' + (st.seen[sn.season + ':' + ep.n] ? ' seen' : '');
+        const img = document.createElement('img');
+        img.loading = 'lazy'; img.alt = ''; img.src = ep.thumb;
+        const num = document.createElement('i'); num.className = 'num'; num.textContent = ep.n;
+        const ok = document.createElement('i'); ok.className = 'ok'; ok.textContent = '✓';
+        const t = document.createElement('span'); t.textContent = ep.title;
+        b.append(img, num, ok, t);
+        b.onclick = () => play(sn.season, ep.n);
+        row.appendChild(b);
+      }
+      box.append(h, row);
     }
   }
   function renderResume() {
     const st = store.get();
     $('resume').textContent = st.last ? 'Continuar de ' + tag(st.last.s, st.last.n) : '';
-    $('play').textContent = st.last ? 'Continuar' : 'Assistir';
+    $('play').textContent = st.last ? '▶ Continuar' : '▶ Assistir';
   }
 
   /* ---------- fontes ---------- */
@@ -132,22 +129,28 @@
     $('player').hidden = true;
     $('home').hidden = false;
     cur = null;
-    renderEps();
+    renderRows();
     renderResume();
     $('play').focus();
   }
 
-  function status(t) { $('osd-status').textContent = t; }
+  function status(t) { $('osd-status').textContent = t; $('spin').hidden = !t; }
+  const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  video.addEventListener('waiting', () => { if (cur) $('spin').hidden = false; });
+  video.addEventListener('playing', () => { $('spin').hidden = true; $('c-play').textContent = '⏸'; });
+  video.addEventListener('pause', () => { $('c-play').textContent = '▶'; showOsd(true); });
   function showOsd(keep) {
-    $('osd').classList.remove('off');
+    $('osd').classList.remove('off'); $('top').classList.remove('off');
     clearTimeout(osdTimer);
-    if (!keep) osdTimer = setTimeout(() => $('osd').classList.add('off'), 4000);
+    if (!keep && !video.paused) osdTimer = setTimeout(() => { $('osd').classList.add('off'); $('top').classList.add('off'); }, 4000);
   }
 
   /* ---------- automático ---------- */
   video.addEventListener('timeupdate', () => {
     if (!cur || !video.duration) return;
     $('bar').style.width = (100 * video.currentTime / video.duration) + '%';
+    $('t-cur').textContent = fmt(video.currentTime);
+    $('t-dur').textContent = fmt(video.duration);
     const now = Date.now();
     if (now - saveAt > 5000) {
       saveAt = now;
@@ -232,9 +235,23 @@
     else if (k === 38) { ev.preventDefault(); goEp(prevOf(cur.s, cur.n)); }
     else if (k === 40 || k === 427) { ev.preventDefault(); goEp(nextOf(cur.s, cur.n)); }
   });
+  $('back').onclick = close;
+  $('c-play').onclick = () => { showOsd(); toggle(); };
+  $('c-back').onclick = () => { showOsd(); seek(-10); };
+  $('c-fwd').onclick = () => { showOsd(); seek(10); };
+  $('c-prev').onclick = () => cur && goEp(prevOf(cur.s, cur.n));
+  $('c-next').onclick = () => cur && goEp(nextOf(cur.s, cur.n));
+  $('seekbar').onclick = ev => {
+    const r = $('seekbar').getBoundingClientRect();
+    if (video.duration) video.currentTime = video.duration * (ev.clientX - r.left) / r.width;
+    showOsd();
+  };
+  $('player').addEventListener('mousemove', () => showOsd());
+  $('player').addEventListener('touchstart', () => showOsd(), { passive: true });
+  video.onclick = () => { showOsd(); toggle(); };
   $('play').onclick = () => {
     const st = store.get();
-    if (st.last) { season = st.last.s; play(st.last.s, st.last.n); } else play(1, 1);
+    if (st.last) play(st.last.s, st.last.n); else play(1, 1);
   };
 
   /* ---------- início ---------- */
@@ -243,9 +260,7 @@
     $('desc').textContent = d.description || '';
     if (d.background) $('hero').style.setProperty('--bg-img', 'url(' + d.background + ')');
     const st = store.get();
-    if (st.last) season = st.last.s;
-    renderSeasons();
-    renderEps();
+    renderRows();
     renderResume();
     $('play').focus();
   }).catch(() => { $('desc').textContent = 'Não foi possível carregar a lista de episódios.'; });
