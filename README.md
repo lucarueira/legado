@@ -9,3 +9,5 @@ The Walking Dead dublado, site estático feito para rodar na TV (navegador da Sm
 - Testar local: `npx serve public`.
 
 Franquia: Fear the Walking Dead, World Beyond, Dead City, Daryl Dixon, The Ones Who Live e Tales (só FenixFlix, sem reserva do Google Fotos). Não existem filmes oficiais da franquia.
+
+Tradução: para gerar títulos, sinopses e imagens em português, rode `build-data.js` com a variável `TMDB_KEY` definida (a chave fica só no seu computador, não no repositório).
