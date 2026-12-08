@@ -283,6 +283,21 @@
     else if (k === 38) { ev.preventDefault(); goEp(prevOf(cur.s, cur.n)); }
     else if (k === 40 || k === 427) { ev.preventDefault(); goEp(nextOf(cur.s, cur.n)); }
   });
+  // transmitir para Chromecast / Google Cast (Remote Playback) ou AirPlay (Safari)
+  const canCast = !!(video.remote || video.webkitShowPlaybackTargetPicker);
+  $('cast').hidden = !canCast;
+  $('cast').onclick = async () => {
+    showOsd(true);
+    try {
+      if (video.remote) await video.remote.prompt();
+      else video.webkitShowPlaybackTargetPicker();
+    } catch (e) {
+      if (e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') {
+        status('Não foi possível transmitir (' + (e.name || 'erro') + '). Use Chrome ou Edge na mesma rede da TV.');
+        setTimeout(() => status(''), 5000);
+      }
+    }
+  };
   $('back').onclick = close;
   $('c-play').onclick = () => { showOsd(); toggle(); };
   $('c-back').onclick = () => { showOsd(); seek(-10); };

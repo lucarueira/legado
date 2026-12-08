@@ -53,3 +53,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 3px solid trans
 .times { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin: .3rem 0 .6rem; }
 .ctrls { display: flex; justify-content: center; gap: .8rem; }
 .spin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; background: rgba(0,0,0,.35); pointer-events: none; z-index: 1; }
+
+.top .btn[hidden] { display: none; }
+#cast { margin-left: auto; }
