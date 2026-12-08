@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legado - The Walking Dead</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <header class="hero" id="hero">
+    <div class="hero-text">
+      <h1>The Walking Dead</h1>
+      <p id="desc"></p>
+      <div class="hero-actions">
+        <button id="play" class="btn primary" autofocus>Assistir</button>
+        <span id="resume" class="muted"></span>
+      </div>
+    </div>
+  </header>
+  <nav id="seasons" class="seasons" aria-label="Temporadas"></nav>
+  <section id="eps" class="eps" aria-label="Episódios"></section>
+</main>
+
+<div id="player" class="player" hidden>
+  <video id="video" playsinline></video>
+  <div id="osd" class="osd">
+    <div id="osd-title"></div>
+    <div id="osd-status" class="muted"></div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <div id="next" class="next" hidden>
+    <span id="next-text"></span>
+    <button id="next-now" class="btn primary">Próximo agora</button>
+    <button id="next-cancel" class="btn">Cancelar</button>
+  </div>
+  <div class="hint">OK pausa · ◀ ▶ avança 10s · ▲ ▼ episódio · Voltar sai</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
