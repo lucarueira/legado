@@ -3,24 +3,42 @@ const fs = require('fs');
 const path = require('path');
 const dir = path.join(__dirname, '..', 'public', 'data');
 
-(async () => {
-  const meta = (await (await fetch('https://v3-cinemeta.strem.io/meta/series/tt1520211.json')).json()).meta;
-  const photos = JSON.parse(fs.readFileSync(path.join(dir, 'photos.json'), 'utf8'));
-  const fallback = {};
-  for (const s of photos.seasons) for (const e of s.episodes) fallback[s.season + ':' + e.n] = e.src;
+const SHOWS = [
+  ['tt1520211', 'The Walking Dead'],
+  ['tt3743822', 'Fear the Walking Dead'],
+  ['tt10148174', 'The Walking Dead: World Beyond'],
+  ['tt18546730', 'The Walking Dead: Dead City'],
+  ['tt13062500', 'The Walking Dead: Daryl Dixon'],
+  ['tt9859436', 'The Walking Dead: The Ones Who Live'],
+  ['tt15669534', 'Tales of the Walking Dead']
+];
+
+async function show(id, photos) {
+  const meta = (await (await fetch('https://v3-cinemeta.strem.io/meta/series/' + id + '.json')).json()).meta;
   const seasons = {};
-  for (const v of meta.videos) {
+  for (const v of meta.videos || []) {
     if (!v.season) continue; // sem especiais
     (seasons[v.season] = seasons[v.season] || []).push({
       n: v.episode, title: v.name || v.title || 'Episódio ' + v.episode,
-      thumb: v.thumbnail || '', overview: v.overview || v.description || '',
-      photo: fallback[v.season + ':' + v.episode] || ''
+      thumb: v.thumbnail || '', photo: photos[v.season + ':' + v.episode] || ''
     });
   }
-  const out = {
-    imdb: meta.imdb_id, title: meta.name, poster: meta.poster, background: meta.background, description: meta.description,
-    seasons: Object.keys(seasons).map(Number).sort((a, b) => a - b).map(s => ({ season: s, episodes: seasons[s].sort((a, b) => a.n - b.n) }))
+  return {
+    imdb: id, title: meta.name, poster: meta.poster, background: meta.background, description: meta.description,
+    seasons: Object.keys(seasons).map(Number).sort((a, b) => a - b).map(n => ({ season: n, episodes: seasons[n].sort((a, b) => a.n - b.n) }))
   };
-  fs.writeFileSync(path.join(dir, 'series.json'), JSON.stringify(out));
-  console.log(out.seasons.map(s => 'T' + s.season + ':' + s.episodes.length + '(' + s.episodes.filter(e => e.photo).length + ' reserva)').join(' '));
+}
+
+(async () => {
+  const photos = {};
+  for (const s of JSON.parse(fs.readFileSync(path.join(dir, 'photos.json'), 'utf8')).seasons) {
+    for (const e of s.episodes) photos[s.season + ':' + e.n] = e.src; // reserva só da série principal
+  }
+  const shows = [];
+  for (const [id] of SHOWS) {
+    const s = await show(id, id === SHOWS[0][0] ? photos : {});
+    console.log(s.title + ': ' + s.seasons.map(x => x.episodes.length).join('/'));
+    shows.push(s);
+  }
+  fs.writeFileSync(path.join(dir, 'series.json'), JSON.stringify({ shows }));
 })();

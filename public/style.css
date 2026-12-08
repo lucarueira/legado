@@ -21,8 +21,17 @@ button { font: inherit; color: inherit; cursor: pointer; border: 3px solid trans
 .btn:focus { border-color: #fff; transform: scale(1.06); }
 .rows { padding: 0 0 6vh; margin-top: -4vh; position: relative; }
 .rows h2 { margin: 1.4rem 4vw .5rem; font-size: 1.1rem; font-weight: 700; color: #e5e5e5; }
-.row { display: flex; gap: .6rem; overflow-x: auto; padding: .8rem 4vw 1.2rem; scrollbar-width: none; scroll-padding: 0 4vw; }
+.row { scroll-behavior: smooth; display: flex; gap: .6rem; overflow-x: auto; padding: .8rem 4vw 1.2rem; scrollbar-width: none; scroll-padding: 0 4vw; }
 .row::-webkit-scrollbar { display: none; }
+.rowwrap { position: relative; }
+.arrow { position: absolute; top: 0; bottom: 1.2rem; width: 3.2rem; z-index: 4; border: 0; border-radius: 0; font-size: 2.6rem; font-weight: 900; background: rgba(20,20,20,.6); color: #fff; opacity: 0; transition: opacity .2s; }
+.arrow.l { left: 0; } .arrow.r { right: 0; }
+.rowwrap:hover .arrow { opacity: 1; }
+@media (hover: none) { .arrow { opacity: .85; width: 2.4rem; } }
+.poster { flex-basis: 9.5rem !important; }
+.poster img { aspect-ratio: 2/3; }
+.poster.on { border-color: var(--accent); }
+.franchise { margin-top: 0; }
 .ep { position: relative; flex: 0 0 14rem; padding: 0; border-radius: 6px; background: var(--card); overflow: hidden; text-align: left; transition: transform .18s, box-shadow .18s; }
 .ep img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #2a2a2a; }
 .ep span { display: block; padding: .45rem .6rem .55rem; font-size: .78rem; color: #d2d2d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

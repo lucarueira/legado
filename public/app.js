@@ -4,7 +4,7 @@
   const KEY = 'legado.twd';
   const $ = id => document.getElementById(id);
   const video = $('video');
-  let data, cur = null, session = 0, osdTimer = 0, nextTimer = 0, saveAt = 0;
+  let catalog = [], data, cur = null, session = 0, osdTimer = 0, nextTimer = 0, saveAt = 0;
 
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(KEY)) || { seen: {} }; } catch (e) { return { seen: {} }; } },
@@ -24,6 +24,49 @@
   }
 
   /* ---------- tela inicial ---------- */
+  function arrow(txt, row, dir) {
+    const b = document.createElement('button');
+    b.className = 'arrow ' + (dir < 0 ? 'l' : 'r');
+    b.tabIndex = -1;
+    b.textContent = txt;
+    b.setAttribute('aria-label', dir < 0 ? 'Anterior' : 'Próximos');
+    b.onclick = () => row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' });
+    return b;
+  }
+  function renderFranchise() {
+    const box = $('franchise');
+    box.textContent = '';
+    const h = document.createElement('h2');
+    h.textContent = 'Mais da franquia The Walking Dead';
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const sh of catalog) {
+      const b = document.createElement('button');
+      b.className = 'ep poster' + (sh === data ? ' on' : '');
+      const img = document.createElement('img');
+      img.loading = 'lazy'; img.alt = ''; img.src = sh.poster;
+      const t = document.createElement('span');
+      t.textContent = sh.title.replace('The Walking Dead: ', '');
+      b.append(img, t);
+      b.onclick = () => selectShow(sh.imdb, true);
+      row.appendChild(b);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'rowwrap';
+    wrap.append(arrow('‹', row, -1), row, arrow('›', row, 1));
+    box.append(h, wrap);
+  }
+  function selectShow(id, top) {
+    data = catalog.find(x => x.imdb === id) || catalog[0];
+    document.querySelector('#hero h1').textContent = data.title;
+    $('desc').textContent = data.description || '';
+    $('hero').style.setProperty('--bg-img', data.background ? 'url(' + data.background + ')' : 'none');
+    document.title = 'Legado - ' + data.title;
+    renderRows();
+    renderFranchise();
+    renderResume();
+    if (top) { window.scrollTo(0, 0); $('play').focus(); }
+  }
   function renderRows() {
     const box = $('rows'), st = store.get();
     box.textContent = '';
@@ -34,7 +77,7 @@
       row.className = 'row';
       for (const ep of sn.episodes) {
         const b = document.createElement('button');
-        b.className = 'ep' + (st.seen[sn.season + ':' + ep.n] ? ' seen' : '');
+        b.className = 'ep' + (st.seen[data.imdb + ':' + sn.season + ':' + ep.n] ? ' seen' : '');
         const img = document.createElement('img');
         img.loading = 'lazy'; img.alt = ''; img.src = ep.thumb;
         const num = document.createElement('i'); num.className = 'num'; num.textContent = ep.n;
@@ -44,13 +87,17 @@
         b.onclick = () => play(sn.season, ep.n);
         row.appendChild(b);
       }
-      box.append(h, row);
+      const wrap = document.createElement('div');
+      wrap.className = 'rowwrap';
+      wrap.append(arrow('‹', row, -1), row, arrow('›', row, 1));
+      box.append(h, wrap);
     }
   }
   function renderResume() {
     const st = store.get();
-    $('resume').textContent = st.last ? 'Continuar de ' + tag(st.last.s, st.last.n) : '';
-    $('play').textContent = st.last ? '▶ Continuar' : '▶ Assistir';
+    const go = st.last && st.last.i === data.imdb;
+    $('resume').textContent = go ? 'Continuar de ' + tag(st.last.s, st.last.n) : '';
+    $('play').textContent = go ? '▶ Continuar' : '▶ Assistir';
   }
 
   /* ---------- fontes ---------- */
@@ -97,9 +144,9 @@
     status('Procurando fontes...');
     showOsd(true);
     const st = store.get();
-    st.last = { s, n };
+    st.last = { i: data.imdb, s, n };
     store.set(st);
-    if (resumeAt === undefined) resumeAt = st.pos && st.pos.k === s + ':' + n ? st.pos.t : 0;
+    if (resumeAt === undefined) resumeAt = st.pos && st.pos.k === data.imdb + ':' + s + ':' + n ? st.pos.t : 0;
 
     const list = await fenixSources(s, n);
     if (id !== session) return;
@@ -130,6 +177,7 @@
     $('home').hidden = false;
     cur = null;
     renderRows();
+    renderFranchise();
     renderResume();
     $('play').focus();
   }
@@ -155,14 +203,14 @@
     if (now - saveAt > 5000) {
       saveAt = now;
       const st = store.get();
-      st.pos = { k: cur.s + ':' + cur.n, t: video.currentTime };
+      st.pos = { k: data.imdb + ':' + cur.s + ':' + cur.n, t: video.currentTime };
       store.set(st);
     }
   });
   video.addEventListener('ended', () => {
     if (!cur) return;
     const st = store.get();
-    st.seen[cur.s + ':' + cur.n] = 1;
+    st.seen[data.imdb + ':' + cur.s + ':' + cur.n] = 1;
     delete st.pos;
     store.set(st);
     const nx = nextOf(cur.s, cur.n);
@@ -195,7 +243,7 @@
   function goEp(p) { if (p) play(p.s, p.n, 0); }
 
   function moveFocus(dir) {
-    const items = [...document.querySelectorAll('#home button')];
+    const items = [...document.querySelectorAll('#home button:not(.arrow)')];
     const a = document.activeElement;
     if (!items.includes(a)) return items[0] && items[0].focus();
     const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -251,17 +299,18 @@
   video.onclick = () => { showOsd(); toggle(); };
   $('play').onclick = () => {
     const st = store.get();
-    if (st.last) play(st.last.s, st.last.n); else play(1, 1);
+    if (st.last && st.last.i === data.imdb) play(st.last.s, st.last.n); else play(data.seasons[0].season, 1);
   };
 
   /* ---------- início ---------- */
   fetch('data/series.json').then(r => r.json()).then(d => {
-    data = d;
-    $('desc').textContent = d.description || '';
-    if (d.background) $('hero').style.setProperty('--bg-img', 'url(' + d.background + ')');
-    const st = store.get();
-    renderRows();
-    renderResume();
+    catalog = d.shows;
+    selectShow((store.get().last || {}).i);
     $('play').focus();
   }).catch(() => { $('desc').textContent = 'Não foi possível carregar a lista de episódios.'; });
+  // roda do mouse rola as fileiras na horizontal
+  document.addEventListener('wheel', ev => {
+    const row = ev.target.closest && ev.target.closest('.row');
+    if (row && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { row.scrollLeft += ev.deltaY; ev.preventDefault(); }
+  }, { passive: false });
 })();
